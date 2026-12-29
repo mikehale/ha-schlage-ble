@@ -44,14 +44,14 @@
       "init": {
         "title": "Schlage Sense BLE options",
         "data": {
-          "poll_interval": "Poll interval (seconds)",
-          "code_length": "Keypad code length",
+          "poll_interval": "[%key:component::schlage_ble::config::step::pair::data::poll_interval%]",
+          "code_length": "[%key:component::schlage_ble::config::step::pair::data::code_length%]",
           "programming_code": "Programming Code (leave blank to keep the stored one)"
         }
       }
     },
     "error": {
-      "invalid_programming_code": "The Programming Code must be six digits"
+      "invalid_programming_code": "[%key:component::schlage_ble::config::error::invalid_programming_code%]"
     }
   }
 }

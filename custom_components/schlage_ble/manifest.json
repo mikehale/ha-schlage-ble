@@ -1,11 +1,6 @@
 {
   "domain": "schlage_ble",
   "name": "Schlage Sense BLE",
-  "config_flow": true,
-  "dependencies": ["bluetooth_adapters"],
-  "documentation": "https://github.com/dknowles2/pyschlage",
-  "integration_type": "device",
-  "iot_class": "local_polling",
   "bluetooth": [
     {
       "manufacturer_id": 315,
@@ -16,6 +11,13 @@
       "connectable": false
     }
   ],
+  "codeowners": ["@mikehale"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/mikehale/ha-schlage-ble",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/mikehale/ha-schlage-ble/issues",
   "requirements": ["pyschlage[ble]==2026.12.1"],
   "version": "0.2.0"
 }
