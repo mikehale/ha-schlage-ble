@@ -33,6 +33,10 @@ Local Bluetooth control of a **Schlage Sense (BE479)** deadbolt from Home Assist
 4. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**. The lock has about 30 seconds of pairing mode.
 5. When pairing finishes, the lock and its sensors appear as a device.
 
+## Upgrading from version 1
+
+Version 2 keys entities and the device by the config entry instead of the lock's Bluetooth address. On first start, `async_migrate_entry` upgrades a version 1 entry in place: the stored keys are kept, `poll_interval` moves to the options, the entity registry entries are migrated with `async_migrate_entries`, and the device keeps its registry entry and area. Entity ids do not change.
+
 ## Re-pairing
 
 Call `schlage_ble.repair_lock` (or run the example script) **before** you reset the lock and start the pairing sequence. It listens for up to 15 minutes by default, pauses polling while it works, and saves the new keys into the existing config entry, so entity ids stay the same. If the Programming Code is stored in the entry you do not need to pass it. If the reset changed the lock's Bluetooth address and exactly one Schlage lock is visible, it follows the lock to the new address.

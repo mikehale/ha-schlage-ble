@@ -78,7 +78,7 @@ def _valid_programming_code(value: Any) -> bool:
 class SchlageBleConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Schlage Sense BLE."""
 
-    VERSION = 1
+    VERSION = 2
 
     def __init__(self) -> None:
         self._address: str | None = None
