@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Schlage Sense BLE",
+        "description": "Choose a discovered Schlage lock, or enter its Bluetooth address. The lock must be factory reset before it can be paired, and a factory reset wipes its keypad codes.",
+        "data": {
+          "address": "Lock"
+        }
+      },
+      "pair": {
+        "title": "Pair {address}",
+        "description": "Enter the lock's six-digit Programming Code (printed on the sticker inside the battery cover). After you submit, Home Assistant starts listening. Then press the Schlage logo, enter the Programming Code, and press 0. The pairing window lasts about 30 seconds.",
+        "data": {
+          "name": "Lock name",
+          "programming_code": "Programming Code",
+          "timeout": "Seconds to listen for pairing mode",
+          "poll_interval": "Poll interval (seconds)",
+          "code_length": "Keypad code length"
+        }
+      },
+      "pairing": {
+        "description": "Listening for up to {minutes} minute(s). Put the lock in pairing mode now: press the Schlage logo, enter the Programming Code, and press 0."
+      },
+      "finish": {
+        "title": "Pairing failed",
+        "description": "{error}\n\nSubmit to listen again."
+      }
+    },
+    "progress": {
+      "pairing": "Listening for the lock's pairing window"
+    },
+    "error": {
+      "invalid_address": "Enter a Bluetooth address like AA:BB:CC:DD:EE:FF",
+      "invalid_programming_code": "The Programming Code must be six digits",
+      "pairing_failed": "Pairing did not complete"
+    },
+    "abort": {
+      "already_configured": "This lock is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schlage Sense BLE options",
+        "data": {
+          "poll_interval": "Poll interval (seconds)",
+          "code_length": "Keypad code length",
+          "programming_code": "Programming Code (leave blank to keep the stored one)"
+        }
+      }
+    },
+    "error": {
+      "invalid_programming_code": "The Programming Code must be six digits"
+    }
+  }
+}

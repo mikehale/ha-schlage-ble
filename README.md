@@ -1,1 +1,69 @@
-# ha-schlage-ble
+# Schlage Sense BLE for Home Assistant
+
+Local Bluetooth control of a **Schlage Sense (BE479)** deadbolt from Home Assistant, with no Schlage account and no cloud. It talks to the lock through Home Assistant's Bluetooth stack, so a local adapter or ESPHome Bluetooth proxies both work.
+
+> Status: early. This was built and used with one BE479. Other Schlage models are not supported.
+
+## Features
+
+- Lock and unlock, plus lock state, battery level and Bluetooth signal strength.
+- Pairing from the Home Assistant UI. You enter the lock's Programming Code in the config flow, and it is stored only in the config entry.
+- Admin-only services:
+  - `schlage_ble.add_code` (name, code)
+  - `schlage_ble.delete_code` (code)
+  - `schlage_ble.repair_lock` (optional programming_code, timeout)
+- Example scripts for those services in [`examples/scripts.yaml`](examples/scripts.yaml).
+
+## Requirements
+
+- Home Assistant with the Bluetooth integration set up, and a connectable Bluetooth adapter or ESPHome Bluetooth proxy within range of the lock.
+- `pyschlage[ble]==2026.12.1`, installed automatically from the manifest.
+
+## Installation
+
+**HACS (custom repository):** add this repository as a custom repository of type *Integration*, install *Schlage Sense BLE*, and restart Home Assistant.
+
+**Manual:** copy `custom_components/schlage_ble` into your Home Assistant `config/custom_components/` directory and restart Home Assistant.
+
+## Setup
+
+1. Factory reset the lock. **A factory reset is required before pairing, and it wipes all keypad codes.** Add your codes again afterwards, at the keypad before pairing or with `schlage_ble.add_code` after pairing.
+2. In Home Assistant, go to **Settings > Devices & services > Add integration > Schlage Sense BLE**. Pick the discovered lock, or enter its Bluetooth address.
+3. Enter a name and the lock's six-digit **Programming Code**, printed on the sticker inside the battery cover. Submit. Home Assistant now listens for the pairing window.
+4. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**. The lock has about 30 seconds of pairing mode.
+5. When pairing finishes, the lock and its sensors appear as a device.
+
+## Re-pairing
+
+Call `schlage_ble.repair_lock` (or run the example script) **before** you reset the lock and start the pairing sequence. It listens for up to 15 minutes by default, pauses polling while it works, and saves the new keys into the existing config entry, so entity ids stay the same. If the Programming Code is stored in the entry you do not need to pass it. If the reset changed the lock's Bluetooth address and exactly one Schlage lock is visible, it follows the lock to the new address.
+
+## Services
+
+| Service | Fields | Notes |
+| --- | --- | --- |
+| `schlage_ble.add_code` | `name`, `code`, optional `device_id` | Admin only. Checks the code length. |
+| `schlage_ble.delete_code` | `code`, optional `device_id` | Admin only. Deletes by code value. |
+| `schlage_ble.repair_lock` | optional `programming_code`, `timeout`, `device_id` | Admin only. Runs in the background unless called with a response. |
+
+`device_id` is only needed when more than one lock is configured. The expected code length (4 by default, 4 to 8) and the poll interval can be changed in the integration's options.
+
+Access codes go over Bluetooth using the lock's uWeave access-code trait. pyschlage itself does not offer access-code management over Bluetooth, so this uses its lower-level session. Treat it as experimental and check the keypad after a change.
+
+## Lessons learned
+
+- **A factory reset is needed to pair, and it wipes keypad codes.** Plan to re-add codes after every pairing.
+- **Start listening before you put the lock in pairing mode.** The window after Schlage logo + Programming Code + 0 lasts about 30 seconds. If Home Assistant is not already retrying, the window closes before it connects.
+- **Do not restart Home Assistant right after pairing.** In testing, a restart about a minute after pairing was followed by the lock dropping the pairing within a few minutes. Reloading just this integration's config entry is what the re-pair service does instead.
+- **Known limitation: cloud token after a slow battery swap.** After the batteries were out for a while, the lock later demanded a Cloud Access Token (CAT) minted by Schlage's cloud. Local pairing cannot supply that token, and the lock stopped accepting the locally paired session until it was factory reset and paired again. Swapping batteries quickly may avoid this, but that is not confirmed.
+- **Keypad programming is disabled after pairing.** Once the lock is paired, adding or changing codes at the keypad does not work, so manage codes with the services.
+- **HomeKit advertisements are separate.** The lock also sends Apple HomeKit "SENSE" advertisements from rotating addresses. Those are not the Allegion advertisement this integration uses, and seeing "SENSE" does not mean the lock is reachable for local control. This integration only looks at advertisements with Allegion manufacturer data (Bluetooth company id 0x013B).
+
+## Protocol notes and credits
+
+- [dknowles2/pyschlage](https://github.com/dknowles2/pyschlage) provides the Bluetooth protocol implementation used here: the uWeave session, the GATT channel, and account-free commissioning (`pyschlage.ble.commission`) for the Sense BE479. Thank you to David Knowles and contributors.
+- [huguesb/schlage-uweave](https://github.com/huguesb/schlage-uweave) documented the Schlage uWeave protocol and the local pairing exchange that pyschlage builds on.
+- The lock speaks Google's uWeave protocol over BLE. Pairing uses the Programming Code to establish a local session key and then claims ownership, after which the lock issues the session tokens (SAT/CAT) that later connections use.
+
+## License
+
+MIT. See [LICENSE](LICENSE). pyschlage is Apache-2.0 licensed and is installed as a dependency, not bundled.

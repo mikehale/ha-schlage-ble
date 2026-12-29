@@ -1,0 +1,70 @@
+add_code:
+  name: Add lock code
+  description: Add one keypad code to a Schlage Sense lock. Admin only.
+  fields:
+    name:
+      name: Name
+      description: Label stored with the code on the lock (at most 32 bytes).
+      required: true
+      selector:
+        text:
+    code:
+      name: Code
+      description: Keypad code. Must match the lock's configured code length (4 digits by default).
+      required: true
+      selector:
+        text:
+          type: password
+    device_id:
+      name: Lock
+      description: The lock to change. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble
+delete_code:
+  name: Delete lock code
+  description: Delete the keypad code with this value from a Schlage Sense lock. Admin only.
+  fields:
+    code:
+      name: Code
+      description: The keypad code to delete.
+      required: true
+      selector:
+        text:
+          type: password
+    device_id:
+      name: Lock
+      description: The lock to change. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble
+repair_lock:
+  name: Re-pair lock
+  description: >-
+    Listen for a factory-reset Schlage Sense to enter pairing mode, pair again,
+    and save the new keys in the existing config entry. Start this before
+    putting the lock in pairing mode. Admin only.
+  fields:
+    programming_code:
+      name: Programming Code
+      description: >-
+        The lock's six-digit Programming Code. Optional if it is already stored
+        in the config entry.
+      selector:
+        text:
+          type: password
+    timeout:
+      name: Timeout
+      description: Seconds to keep listening for the pairing window.
+      default: 900
+      selector:
+        number:
+          min: 30
+          max: 3600
+          unit_of_measurement: seconds
+    device_id:
+      name: Lock
+      description: The lock to re-pair. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble

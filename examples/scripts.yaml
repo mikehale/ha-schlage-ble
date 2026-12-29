@@ -1,0 +1,58 @@
+# Example Home Assistant scripts for the Schlage Sense BLE integration.
+# Copy these into scripts.yaml (or create them in the UI) and rename to taste.
+# All three services are admin-only.
+
+repair_schlage_lock:
+  alias: Re-pair Schlage lock
+  description: >-
+    Start this first. Then factory reset the lock, and press Schlage logo,
+    Programming Code, 0. Listens for up to 15 minutes. Uses the Programming
+    Code stored in the config entry.
+  mode: single
+  icon: mdi:bluetooth-connect
+  sequence:
+    - action: schlage_ble.repair_lock
+      data:
+        timeout: 900
+
+add_schlage_lock_code:
+  alias: Add Schlage lock code
+  description: Add one keypad code to the lock.
+  mode: single
+  icon: mdi:dialpad
+  fields:
+    name:
+      name: Name
+      required: true
+      selector:
+        text:
+    code:
+      name: Code
+      description: Keypad code.
+      required: true
+      selector:
+        text:
+          type: password
+  sequence:
+    - action: schlage_ble.add_code
+      data:
+        name: "{{ name }}"
+        code: "{{ code }}"
+
+delete_schlage_lock_code:
+  alias: Delete Schlage lock code
+  description: Delete one keypad code from the lock.
+  mode: single
+  icon: mdi:dialpad
+  fields:
+    code:
+      name: Code
+      description: The keypad code to delete.
+      required: true
+      selector:
+        text:
+          type: password
+  sequence:
+    - action: schlage_ble.delete_code
+      data:
+        code: "{{ code }}"
