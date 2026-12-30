@@ -2,7 +2,7 @@
 
 Local Bluetooth control of a **Schlage Sense (BE479)** deadbolt from Home Assistant, with no Schlage account and no cloud. It talks to the lock through Home Assistant's Bluetooth stack, so a local adapter or ESPHome Bluetooth proxies both work.
 
-> Status: early. Hardware testing used one BE479 with firmware 004.031.000, on the `f3e7410` build. Commit `7016bf5` and anything after it have not been run on that lock. Other Schlage models are not supported.
+> Status: early. Hardware testing used one BE479 with firmware 004.031.000. Pairing and `repair_lock` were run on `3d0bf07`; the earlier checks used earlier builds. Other Schlage models are not supported.
 
 ## Features
 
@@ -12,12 +12,12 @@ Proven on that lock on 29 Dec 2026:
 - Bluetooth signal strength.
 - Version 1 to version 2 config-entry migration that kept entity ids, the device, and its area.
 - Admin-only keypad services: `add_code`, `delete_code`, `list_codes` (names only), `get_code_length`, `set_code_length` at lengths 4 and 6, and `delete_all_codes` with `confirm: true`.
+- Config-flow pairing, and `schlage_ble.repair_lock` on `3d0bf07`.
 
 Also present, but not proven on this lock:
 
 - A battery sensor. On the tested lock it stayed `unknown` all evening, so battery level is not reported there. The entity is left in place and may stay unknown.
-- Pairing from this integration's config flow, and `schlage_ble.repair_lock`. The real pairing used an earlier prototype.
-- Following the lock to a new Bluetooth address after a reset.
+- Following the lock to a new Bluetooth address after a reset. The address did not change in the tested reset.
 - Code lengths 5, 7, and 8, and a lock length of 0.
 - Example scripts in [`examples/scripts.yaml`](examples/scripts.yaml).
 
@@ -35,13 +35,13 @@ Also present, but not proven on this lock:
 
 ## Setup
 
-Pairing from this integration's config flow has not been run on the hardware. The steps below are the intended flow. The successful pairing used an earlier prototype.
+Config-flow pairing was run on `3d0bf07`: after the entry was deleted, Bluetooth discovery offered the lock, the pair step listened, and pairing created the entry.
 
 1. Factory reset the lock. **A factory reset is required before pairing, and it wipes all keypad codes.** Add your codes again afterwards, at the keypad before pairing or with `schlage_ble.add_code` after pairing.
 2. In Home Assistant, go to **Settings > Devices & services > Add integration > Schlage Sense BLE**. Pick the discovered lock, or enter its Bluetooth address.
 3. Enter a name and the lock's six-digit **Programming Code**, printed on the sticker inside the battery cover. Submit. Home Assistant now listens for the pairing window.
 4. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**. The lock has about 30 seconds of pairing mode.
-5. When pairing finishes, the lock and its sensors appear as a device.
+5. When pairing finishes, the lock and its sensors appear as a device. A fresh add names entities after the device's area (for example `lock.<area>_<name>`) when the device keeps an area. Rename them if automations used the old ids. After a factory reset the lock reports `lock_state` `UNKNOWN` until the bolt is moved once.
 
 ## Upgrading from version 1
 
@@ -49,7 +49,9 @@ Version 2 keys entities and the device by the config entry instead of the lock's
 
 ## Re-pairing
 
-`schlage_ble.repair_lock` is untested in this integration. The intended sequence is to call it (or run the example script) **before** you reset the lock and start pairing. It is written to listen for up to 15 minutes by default, pause polling, and save the new keys into the existing config entry. Following the lock to a new Bluetooth address after a reset is also untested.
+Call `schlage_ble.repair_lock` (or run the example script) **before** you reset the lock and start pairing. On `3d0bf07` it was armed before a factory reset, caught the lock after Schlage logo + Programming Code + 0, and saved the new keys into the existing entry. Entity ids, the device, and its area stayed the same, and the Programming Code was stored in the entry.
+
+An entry created before the Programming Code was stored, such as one migrated from version 1, has no code. The first `repair_lock` on that entry must pass `programming_code`; after that it is stored. Following the lock to a new Bluetooth address after a reset is still untested, because the address did not change.
 
 ## Services
 
@@ -61,7 +63,7 @@ Version 2 keys entities and the device by the config entry instead of the lock's
 | `schlage_ble.set_code_length` | `length`, optional `device_id` | Admin only. Proven at lengths 4 and 6. **On the tested lock, writing the code length wiped every stored keypad code, including when the length written was the current one.** Lengths 5, 7, and 8 were not tested. |
 | `schlage_ble.list_codes` | optional `device_id` | Admin only. Proven: returns stored code names, not the codes. |
 | `schlage_ble.delete_all_codes` | `confirm`, optional `device_id` | Admin only. Proven: requires `confirm: true`; `confirm: false` was refused. Deletes every keypad code by rewriting the current length. The lock rejected the trait-4 delete-all command with error 5. |
-| `schlage_ble.repair_lock` | optional `programming_code`, `timeout`, `device_id` | Admin only. Untested in this integration. |
+| `schlage_ble.repair_lock` | optional `programming_code`, `timeout`, `device_id` | Admin only. Proven on `3d0bf07`. Pass `programming_code` if the entry does not already store one. |
 
 Keypad-code services accept optional `include_replies: true`. That diagnostic path was not part of the hardware proof.
 
@@ -71,7 +73,8 @@ Access codes go over Bluetooth using the lock's uWeave access-code trait. pyschl
 
 ## Lessons learned
 
-- **A factory reset is needed to pair, and it wipes keypad codes.** Plan to re-add codes after every pairing.
+- **A factory reset is needed to pair, and it wipes keypad codes.** Re-add them with `schlage_ble.add_code` afterwards.
+- **After a factory reset, `lock_state` stays `UNKNOWN` until the bolt is moved once.**
 - **Start listening before you put the lock in pairing mode.** The window after Schlage logo + Programming Code + 0 lasts about 30 seconds. If Home Assistant is not already retrying, the window closes before it connects.
 - **Restart after pairing was observed once.** A Home Assistant restart about a minute after pairing was followed by the lock dropping the pairing within a few minutes. Cause unconfirmed.
 - **Cloud token after a slow battery swap was observed once.** After the batteries were out for a while, the lock later demanded a Cloud Access Token (CAT). Local pairing cannot supply that token. Cause unconfirmed.

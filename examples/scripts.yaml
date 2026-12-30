@@ -5,9 +5,10 @@
 repair_schlage_lock:
   alias: Re-pair Schlage lock
   description: >-
-    Untested in this integration. Start this first. Then factory reset the
-    lock, and press Schlage logo, Programming Code, 0. Listens for up to 15
-    minutes. Uses the Programming Code stored in the config entry.
+    Start this first. Then factory reset the lock, and press Schlage logo,
+    Programming Code, 0. Listens for up to 15 minutes. Uses the Programming
+    Code stored in the config entry. If the entry has no stored code, pass
+    programming_code.
   mode: single
   icon: mdi:bluetooth-connect
   sequence:

@@ -61,7 +61,8 @@ repair_lock:
   description: >-
     Listen for a factory-reset Schlage Sense to enter pairing mode, pair again,
     and save the new keys in the existing config entry. Start this before
-    putting the lock in pairing mode. Admin only. Untested in this integration.
+    putting the lock in pairing mode. Admin only. Pass programming_code if the
+    entry does not already store one.
   fields:
     programming_code:
       name: Programming Code
