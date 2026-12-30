@@ -89,8 +89,6 @@ repair_lock:
 get_code_length:
   name: Get lock code length
   description: "Read the number of digits in the lock's keypad codes. Admin only."
-  response:
-    optional: false
   fields:
     device_id:
       name: Lock
@@ -165,8 +163,6 @@ delete_all_codes:
 list_codes:
   name: List lock code names
   description: "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only."
-  response:
-    optional: false
   fields:
     device_id:
       name: Lock
