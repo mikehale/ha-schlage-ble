@@ -5,10 +5,11 @@
 repair_schlage_lock:
   alias: Re-pair Schlage lock
   description: >-
-    Start this first. Then factory reset the lock, and press Schlage logo,
-    Programming Code, 0. Listens for up to 15 minutes. Uses the Programming
-    Code stored in the config entry. If the entry has no stored code, pass
-    programming_code.
+    Use this script only if Home Assistant has saved the Programming Code.
+    Otherwise call schlage_ble.repair_lock directly with programming_code.
+    A factory reset can erase all keypad codes. Start the script or action first.
+    Within 15 minutes of starting it, factory reset the lock, press the
+    Schlage logo, enter the Programming Code and press 0.
   mode: single
   icon: mdi:bluetooth-connect
   sequence:

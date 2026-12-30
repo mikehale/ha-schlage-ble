@@ -329,11 +329,9 @@ class SchlageBleCoordinator(DataUpdateCoordinator[SchlageBleData]):
                 "Set confirm to true to delete every keypad code on the lock"
             )
 
-        # A Sense BE479 (firmware 004.031.000) rejects the access-code
-        # "delete all" command (trait 4, attribute 2) as unsupported. On the
-        # same lock, writing the keypad code length, even the length it
-        # already has, erases every stored keypad code. So delete all codes
-        # by reading the current length and writing it back unchanged.
+        # The tested BE479 (004.031.000) returned error 5 on the only attempt
+        # to delete all codes directly (trait 4, attribute 2). Its meaning is
+        # unknown. Rewriting the current length erased all codes on that lock.
         async def operation(session: Any, result: dict[str, Any]) -> None:
             length = await _read_code_length(session)
             if not MIN_CODE_LENGTH <= length <= MAX_CODE_LENGTH:

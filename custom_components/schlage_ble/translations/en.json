@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Schlage Sense BLE",
-        "description": "Choose a discovered Schlage lock, or enter its Bluetooth address. Every pairing in testing followed a factory reset, and the reset wiped the keypad codes.",
+        "description": "Choose a discovered Schlage lock, or enter its Bluetooth address. A factory reset can erase all keypad codes. Pairing without a reset has not been tested.",
         "data": {
           "address": "Lock"
         }
       },
       "pair": {
         "title": "Pair {address}",
-        "description": "Enter the lock's six-digit Programming Code (printed on the sticker inside the battery cover). After you submit, Home Assistant starts listening. Then press the Schlage logo, enter the Programming Code, and press 0.",
+        "description": "Enter the lock's six-digit Programming Code (printed on the sticker inside the battery cover). Submit, then wait for Home Assistant to start listening before following the keypad instructions on the next screen.",
         "data": {
           "name": "Lock name",
           "programming_code": "Programming Code",

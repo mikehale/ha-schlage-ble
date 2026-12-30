@@ -1,6 +1,7 @@
 """Pairing (commissioning) of a Schlage Sense BE479, fully inside Home Assistant.
 
-The lock must be factory reset and put in pairing mode (Schlage logo,
+Pairing was tested only after a factory reset, which erased all keypad codes.
+Start listening before putting the lock in pairing mode (Schlage logo,
 Programming Code, 0). This module keeps trying to connect until the lock
 answers in pairing mode, then pairs and claims ownership through
 pyschlage.ble.commission.

@@ -35,13 +35,13 @@ Also present, but not proven on this lock:
 
 ## Setup
 
-Config-flow pairing was run on `3d0bf07`: after the entry was deleted, Bluetooth discovery offered the lock, the pair step listened, and pairing created the entry.
+If the lock already has an entry, see [Re-pairing](#re-pairing) before resetting it.
 
-1. Factory reset the lock. Every pairing in testing followed a factory reset, and the reset wiped the keypad codes each time. Pairing without a reset was not tried. Add your codes again afterwards, at the keypad before pairing or with `schlage_ble.add_code` after pairing.
+1. **A factory reset erased all keypad codes in both tests.** To follow the tested procedure, factory reset the lock. Pairing without a reset was not tested. Add codes again at the keypad before pairing or with `schlage_ble.add_code` afterward.
 2. In Home Assistant, go to **Settings > Devices & services > Add integration > Schlage Sense BLE**. Pick the discovered lock, or enter its Bluetooth address.
-3. Enter a name and the lock's six-digit **Programming Code**, printed on the sticker inside the battery cover. Submit. Home Assistant now listens for the pairing window.
-4. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**. Start listening on the pair step before putting the lock in pairing mode.
-5. When pairing finishes, the lock and its sensors appear as a device. A fresh add names entities after the device's area (for example `lock.<area>_<name>`) when the device keeps an area. Rename them if automations used the old ids. After both tested factory resets, the lock reported `lock_state` `UNKNOWN`. After the first reset, that changed to a real state once the bolt was moved at the door.
+3. Enter a name and the lock's six-digit **Programming Code**, printed on the sticker inside the battery cover. Submit.
+4. Wait until Home Assistant is listening. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**.
+5. When the lock and its sensors appear, check the entity IDs. If you added the lock again, the new IDs may include the device’s area. Rename them if your automations use the old IDs.
 
 ## Upgrading from version 1
 
@@ -49,9 +49,11 @@ Version 2 keys entities and the device by the config entry instead of the lock's
 
 ## Re-pairing
 
-Call `schlage_ble.repair_lock` (or run the example script) **before** you reset the lock and start pairing. On `3d0bf07` it was armed before a factory reset, caught the lock after Schlage logo + Programming Code + 0, and saved the new keys into the existing entry. Entity ids, the device, and its area stayed the same, and the Programming Code was stored in the entry.
+**A factory reset can erase all keypad codes.** Start `schlage_ble.repair_lock` before resetting the lock. If Home Assistant has no saved Programming Code (for example, after upgrading from version 1), pass it as `programming_code`. Use the [example script](examples/scripts.yaml) only if the code is already saved.
 
-An entry created before the Programming Code was stored, such as one migrated from version 1, has no code. The first `repair_lock` on that entry must pass `programming_code`; after that it is stored. Following the lock to a new Bluetooth address after a reset is still untested, because the address did not change.
+Once Home Assistant is listening, factory reset the lock, press the Schlage logo, enter the Programming Code and press **0**. Add your keypad codes again afterward.
+
+In the test on `3d0bf07`, Home Assistant saved the new keys and Programming Code in the existing entry. Entity IDs, the device and its area stayed the same.
 
 ## Services
 
@@ -62,7 +64,7 @@ An entry created before the Programming Code was stored, such as one migrated fr
 | `schlage_ble.get_code_length` | optional `device_id` | Admin only. Proven: returns the lock's code length. Length 0 was not tested. |
 | `schlage_ble.set_code_length` | `length`, optional `device_id` | Admin only. Proven at lengths 4 and 6. **On the tested lock, writing the code length wiped every stored keypad code, including when the length written was the current one.** Lengths 5, 7, and 8 were not tested. |
 | `schlage_ble.list_codes` | optional `device_id` | Admin only. Proven: returns stored code names, not the codes. |
-| `schlage_ble.delete_all_codes` | `confirm`, optional `device_id` | Admin only. Proven: requires `confirm: true`; `confirm: false` was refused. Deletes every keypad code by rewriting the current length. The lock's own trait-4 attribute-2 delete-all was sent once and rejected with error 5. |
+| `schlage_ble.delete_all_codes` | `confirm`, optional `device_id` | Admin only. Pass `confirm: true` to permanently delete all keypad codes. The service refused `confirm: false` in testing. |
 | `schlage_ble.repair_lock` | optional `programming_code`, `timeout`, `device_id` | Admin only. Proven on `3d0bf07`. Pass `programming_code` if the entry does not already store one. |
 
 Keypad-code services accept optional `include_replies: true`. That diagnostic path was not part of the hardware proof.
@@ -73,13 +75,12 @@ Access codes go over Bluetooth using the lock's uWeave access-code trait. pyschl
 
 ## Lessons learned
 
-- **Every pairing in testing followed a factory reset, and the reset wiped keypad codes each time.** Pairing without a reset was not tried. Re-add codes with `schlage_ble.add_code` afterwards.
-- **After a factory reset, `lock_state` `UNKNOWN` was observed.** This happened after both resets. After the first, it changed to a real state once the bolt was moved at the door.
-- **Start listening before you put the lock in pairing mode.** Use `repair_lock` or the setup screen's pair step first. In testing, pairing failed when Home Assistant was not already listening, and succeeded every time it was.
-- **Restart after pairing was observed once.** A Home Assistant restart about a minute after pairing was followed by the lock dropping the pairing within a few minutes. Cause unconfirmed.
-- **Slow battery swap was observed once.** After the batteries were out for a while, the lock stopped accepting the saved session and asked for a new cloud access token. Re-pairing locally (factory reset + pair) restored it. Cause unconfirmed; swapping batteries quickly may avoid it.
-- **Setting the code length erases all keypad codes.** On the tested BE479, writing the keypad code length wiped every stored code, even when the length written was the one the lock already had. This was reproduced several times. `schlage_ble.delete_all_codes` uses this on purpose.
-- **The lock's own delete-all command was rejected.** The trait-4 attribute-2 delete-all was sent once to the tested BE479 and rejected with error 5. What error 5 means is not documented.
+- **If pairing fails**, check that Home Assistant was listening before you pressed the Schlage logo.
+- **Lock state shows `UNKNOWN` after a reset.** Try moving the bolt at the door. Both resets left the state unknown. Moving the bolt after the first reset restored the reported state.
+- **Pairing was lost once after a restart.** Home Assistant restarted about a minute after pairing. The lock dropped the pairing a few minutes later. The cause is unknown.
+- **The lock stopped responding after one extended battery change.** It requested a new cloud access token. [Re-pairing](#re-pairing) restored local access. The cause is unknown.
+- **How delete-all works.** The integration rewrites the current code length. This repeatedly erased all keypad codes on the tested BE479.
+- **The direct delete-all command returned error 5 on the only attempt.** The meaning of that error is unknown. The integration uses the code-length method described above.
 - **Keypad programming after pairing.** Schlage and pyschlage documentation say keypad programming is disabled after pairing. That was not observed on the tested lock. Manage codes with the services.
 - **HomeKit advertisements are separate.** The lock also sends Apple HomeKit "SENSE" advertisements from rotating addresses. Those are not the Allegion advertisement this integration uses. This integration only looks at advertisements with Allegion manufacturer data (Bluetooth company id 0x013B).
 
