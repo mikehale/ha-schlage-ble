@@ -304,15 +304,7 @@ class SchlageBleCoordinator(DataUpdateCoordinator[SchlageBleData]):
             )
 
         async def operation(session: Any, result: dict[str, Any]) -> None:
-            await _write_command(
-                session,
-                uweave.encode_request(
-                    uweave.API_TRAIT,
-                    uweave.METHOD_2,
-                    {0: uweave.TRAIT_LOCK_CONFIG, 1: 14, 2: {0: length}},
-                ),
-            )
-            actual = await _read_code_length(session)
+            actual = await _write_and_read_code_length(session, length)
             if actual != length:
                 raise AccessCodeError(
                     f"The lock reports a code length of {actual}, "
@@ -349,15 +341,7 @@ class SchlageBleCoordinator(DataUpdateCoordinator[SchlageBleData]):
                     f"The lock reports a code length of {length}, outside "
                     f"{MIN_CODE_LENGTH} to {MAX_CODE_LENGTH}; nothing was deleted"
                 )
-            await _write_command(
-                session,
-                uweave.encode_request(
-                    uweave.API_TRAIT,
-                    uweave.METHOD_2,
-                    {0: uweave.TRAIT_LOCK_CONFIG, 1: 14, 2: {0: length}},
-                ),
-            )
-            actual = await _read_code_length(session)
+            actual = await _write_and_read_code_length(session, length)
             if actual != length:
                 raise AccessCodeError(
                     f"The lock reports a code length of {actual} after the "
@@ -437,6 +421,18 @@ class SchlageBleCoordinator(DataUpdateCoordinator[SchlageBleData]):
             raise AccessCodeError("The lock returned too many keypad code records")
 
         return await self._async_code_operation(operation)
+
+
+async def _write_and_read_code_length(session: Any, length: int) -> int:
+    await _write_command(
+        session,
+        uweave.encode_request(
+            uweave.API_TRAIT,
+            uweave.METHOD_2,
+            {0: uweave.TRAIT_LOCK_CONFIG, 1: 14, 2: {0: length}},
+        ),
+    )
+    return await _read_code_length(session)
 
 
 async def _read_code_length(session: Any) -> int:

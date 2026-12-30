@@ -107,7 +107,7 @@ get_code_length:
         boolean:
 set_code_length:
   name: Set lock code length
-  description: "Set the number of digits for keypad codes and keep the integration's code length option in sync. Admin only. Warning: on a Sense, writing the code length erases every stored keypad code, even the current length."
+  description: "Admin only. Set the keypad code length on the lock and in Home Assistant. This can erase every keypad code, even if you select the current length."
   fields:
     length:
       name: Length
@@ -136,7 +136,7 @@ set_code_length:
         boolean:
 delete_all_codes:
   name: Delete all lock codes
-  description: "Delete every keypad code from a Schlage Sense lock. This cannot be undone. Admin only. It reads the lock's code length and writes the same length back, which erases all keypad codes on a Sense; the code length stays the same."
+  description: "Admin only. Permanently delete every keypad code without changing the code length. Turn on Confirm to proceed."
   fields:
     confirm:
       name: Confirm
