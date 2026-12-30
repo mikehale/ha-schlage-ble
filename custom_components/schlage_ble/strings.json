@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Schlage Sense BLE",
-        "description": "Choose a discovered Schlage lock, or enter its Bluetooth address. The lock must be factory reset before it can be paired, and a factory reset wipes its keypad codes.",
+        "description": "Choose a discovered Schlage lock, or enter its Bluetooth address. Every pairing in testing followed a factory reset, and the reset wiped the keypad codes.",
         "data": {
           "address": "Lock"
         }
       },
       "pair": {
         "title": "Pair {address}",
-        "description": "Enter the lock's six-digit Programming Code (printed on the sticker inside the battery cover). After you submit, Home Assistant starts listening. Then press the Schlage logo, enter the Programming Code, and press 0. The pairing window lasts about 30 seconds.",
+        "description": "Enter the lock's six-digit Programming Code (printed on the sticker inside the battery cover). After you submit, Home Assistant starts listening. Then press the Schlage logo, enter the Programming Code, and press 0.",
         "data": {
           "name": "Lock name",
           "programming_code": "Programming Code",

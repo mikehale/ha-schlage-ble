@@ -37,11 +37,11 @@ Also present, but not proven on this lock:
 
 Config-flow pairing was run on `3d0bf07`: after the entry was deleted, Bluetooth discovery offered the lock, the pair step listened, and pairing created the entry.
 
-1. Factory reset the lock. **A factory reset is required before pairing, and it wipes all keypad codes.** Add your codes again afterwards, at the keypad before pairing or with `schlage_ble.add_code` after pairing.
+1. Factory reset the lock. Every pairing in testing followed a factory reset, and the reset wiped the keypad codes each time. Pairing without a reset was not tried. Add your codes again afterwards, at the keypad before pairing or with `schlage_ble.add_code` after pairing.
 2. In Home Assistant, go to **Settings > Devices & services > Add integration > Schlage Sense BLE**. Pick the discovered lock, or enter its Bluetooth address.
 3. Enter a name and the lock's six-digit **Programming Code**, printed on the sticker inside the battery cover. Submit. Home Assistant now listens for the pairing window.
-4. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**. The lock has about 30 seconds of pairing mode.
-5. When pairing finishes, the lock and its sensors appear as a device. A fresh add names entities after the device's area (for example `lock.<area>_<name>`) when the device keeps an area. Rename them if automations used the old ids. After a factory reset the lock reports `lock_state` `UNKNOWN` until the bolt is moved once.
+4. At the lock, press the **Schlage logo**, enter the **Programming Code**, and press **0**. Start listening on the pair step before putting the lock in pairing mode.
+5. When pairing finishes, the lock and its sensors appear as a device. A fresh add names entities after the device's area (for example `lock.<area>_<name>`) when the device keeps an area. Rename them if automations used the old ids. After both tested factory resets, the lock reported `lock_state` `UNKNOWN`. After the first reset, that changed to a real state once the bolt was moved at the door.
 
 ## Upgrading from version 1
 
@@ -62,7 +62,7 @@ An entry created before the Programming Code was stored, such as one migrated fr
 | `schlage_ble.get_code_length` | optional `device_id` | Admin only. Proven: returns the lock's code length. Length 0 was not tested. |
 | `schlage_ble.set_code_length` | `length`, optional `device_id` | Admin only. Proven at lengths 4 and 6. **On the tested lock, writing the code length wiped every stored keypad code, including when the length written was the current one.** Lengths 5, 7, and 8 were not tested. |
 | `schlage_ble.list_codes` | optional `device_id` | Admin only. Proven: returns stored code names, not the codes. |
-| `schlage_ble.delete_all_codes` | `confirm`, optional `device_id` | Admin only. Proven: requires `confirm: true`; `confirm: false` was refused. Deletes every keypad code by rewriting the current length. The lock rejected the trait-4 delete-all command with error 5. |
+| `schlage_ble.delete_all_codes` | `confirm`, optional `device_id` | Admin only. Proven: requires `confirm: true`; `confirm: false` was refused. Deletes every keypad code by rewriting the current length. The lock's own trait-4 attribute-2 delete-all was sent once and rejected with error 5. |
 | `schlage_ble.repair_lock` | optional `programming_code`, `timeout`, `device_id` | Admin only. Proven on `3d0bf07`. Pass `programming_code` if the entry does not already store one. |
 
 Keypad-code services accept optional `include_replies: true`. That diagnostic path was not part of the hardware proof.
@@ -73,13 +73,13 @@ Access codes go over Bluetooth using the lock's uWeave access-code trait. pyschl
 
 ## Lessons learned
 
-- **A factory reset is needed to pair, and it wipes keypad codes.** Re-add them with `schlage_ble.add_code` afterwards.
-- **After a factory reset, `lock_state` stays `UNKNOWN` until the bolt is moved once.**
-- **Start listening before you put the lock in pairing mode.** The window after Schlage logo + Programming Code + 0 lasts about 30 seconds. If Home Assistant is not already retrying, the window closes before it connects.
+- **Every pairing in testing followed a factory reset, and the reset wiped keypad codes each time.** Pairing without a reset was not tried. Re-add codes with `schlage_ble.add_code` afterwards.
+- **After a factory reset, `lock_state` `UNKNOWN` was observed.** This happened after both resets. After the first, it changed to a real state once the bolt was moved at the door.
+- **Start listening before you put the lock in pairing mode.** Use `repair_lock` or the setup screen's pair step first. In testing, pairing failed when Home Assistant was not already listening, and succeeded every time it was.
 - **Restart after pairing was observed once.** A Home Assistant restart about a minute after pairing was followed by the lock dropping the pairing within a few minutes. Cause unconfirmed.
-- **Cloud token after a slow battery swap was observed once.** After the batteries were out for a while, the lock later demanded a Cloud Access Token (CAT). Local pairing cannot supply that token. Cause unconfirmed.
+- **Slow battery swap was observed once.** After the batteries were out for a while, the lock stopped accepting the saved session and asked for a new cloud access token. Re-pairing locally (factory reset + pair) restored it. Cause unconfirmed; swapping batteries quickly may avoid it.
 - **Setting the code length erases all keypad codes.** On the tested BE479, writing the keypad code length wiped every stored code, even when the length written was the one the lock already had. This was reproduced several times. `schlage_ble.delete_all_codes` uses this on purpose.
-- **The delete-all command is not supported on this lock.** The access-code delete-all command (trait 4, attribute 2) was rejected by the tested BE479 with error 5 (unsupported).
+- **The lock's own delete-all command was rejected.** The trait-4 attribute-2 delete-all was sent once to the tested BE479 and rejected with error 5. What error 5 means is not documented.
 - **Keypad programming after pairing.** Schlage and pyschlage documentation say keypad programming is disabled after pairing. That was not observed on the tested lock. Manage codes with the services.
 - **HomeKit advertisements are separate.** The lock also sends Apple HomeKit "SENSE" advertisements from rotating addresses. Those are not the Allegion advertisement this integration uses. This integration only looks at advertisements with Allegion manufacturer data (Bluetooth company id 0x013B).
 
