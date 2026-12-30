@@ -21,6 +21,15 @@ add_code:
       selector:
         device:
           integration: schlage_ble
+    include_replies:
+      name: Include lock replies
+      description: >-
+        Include the lock's replies and their timing in the response or error.
+        Keypad codes and identifiers are omitted.
+      advanced: true
+      default: false
+      selector:
+        boolean:
 delete_code:
   name: Delete lock code
   description: Delete the keypad code with this value from a Schlage Sense lock. Admin only.
@@ -38,6 +47,15 @@ delete_code:
       selector:
         device:
           integration: schlage_ble
+    include_replies:
+      name: Include lock replies
+      description: >-
+        Include the lock's replies and their timing in the response or error.
+        Keypad codes and identifiers are omitted.
+      advanced: true
+      default: false
+      selector:
+        boolean:
 repair_lock:
   name: Re-pair lock
   description: >-
@@ -68,3 +86,100 @@ repair_lock:
       selector:
         device:
           integration: schlage_ble
+get_code_length:
+  name: Get lock code length
+  description: "Read the number of digits in the lock's keypad codes. Admin only."
+  response:
+    optional: false
+  fields:
+    device_id:
+      name: Lock
+      description: The lock to change. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble
+    include_replies:
+      name: Include lock replies
+      description: >-
+        Include the lock's replies and their timing in the response or error.
+        Keypad codes and identifiers are omitted.
+      advanced: true
+      default: false
+      selector:
+        boolean:
+set_code_length:
+  name: Set lock code length
+  description: "Set the number of digits for keypad codes and keep the integration's code length option in sync. Admin only. Warning: on a Sense, writing the code length erases every stored keypad code, even the current length."
+  fields:
+    length:
+      name: Length
+      description: Number of digits, from 4 to 8.
+      required: true
+      selector:
+        number:
+          min: 4
+          max: 8
+          step: 1
+          mode: box
+    device_id:
+      name: Lock
+      description: The lock to change. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble
+    include_replies:
+      name: Include lock replies
+      description: >-
+        Include the lock's replies and their timing in the response or error.
+        Keypad codes and identifiers are omitted.
+      advanced: true
+      default: false
+      selector:
+        boolean:
+delete_all_codes:
+  name: Delete all lock codes
+  description: "Delete every keypad code from a Schlage Sense lock. This cannot be undone. Admin only. It reads the lock's code length and writes the same length back, which erases all keypad codes on a Sense; the code length stays the same."
+  fields:
+    confirm:
+      name: Confirm
+      description: Turn on to confirm that every keypad code should be deleted.
+      required: true
+      default: false
+      selector:
+        boolean:
+    device_id:
+      name: Lock
+      description: The lock to change. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble
+    include_replies:
+      name: Include lock replies
+      description: >-
+        Include the lock's replies and their timing in the response or error.
+        Keypad codes and identifiers are omitted.
+      advanced: true
+      default: false
+      selector:
+        boolean:
+list_codes:
+  name: List lock code names
+  description: "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only."
+  response:
+    optional: false
+  fields:
+    device_id:
+      name: Lock
+      description: The lock to change. Optional when only one lock is configured.
+      selector:
+        device:
+          integration: schlage_ble
+    include_replies:
+      name: Include lock replies
+      description: >-
+        Include the lock's replies and their timing in the response or error.
+        Keypad codes and identifiers are omitted.
+      advanced: true
+      default: false
+      selector:
+        boolean:

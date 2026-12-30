@@ -1,4 +1,4 @@
-"""Admin services: add_code, delete_code and repair_lock."""
+"""Admin services for keypad codes and re-pairing."""
 
 from __future__ import annotations
 
@@ -28,10 +28,13 @@ from .const import (
     DEFAULT_NAME,
     DEFAULT_REPAIR_TIMEOUT,
     DOMAIN,
+    MAX_CODE_LENGTH,
     MAX_TIMEOUT,
+    MIN_CODE_LENGTH,
     MIN_TIMEOUT,
 )
 from .coordinator import SchlageBleCoordinator
+from .diagnostics import diagnostics_service
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,10 +76,44 @@ def _code_text(value: Any) -> str:
 
 _TARGET = {vol.Optional(ATTR_DEVICE_ID): vol.Any(str, [str])}
 
+
+def _length(value: Any) -> int:
+    # The number selector may send an integral float.
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    elif isinstance(value, str) and re.fullmatch("[0-9]", value.strip()):
+        value = int(value.strip())
+    if type(value) is not int or not MIN_CODE_LENGTH <= value <= MAX_CODE_LENGTH:
+        raise vol.Invalid(
+            f"The code length must be {MIN_CODE_LENGTH} to {MAX_CODE_LENGTH} digits"
+        )
+    return value
+
+
+def _boolean(value: Any) -> bool:
+    if type(value) is not bool:
+        raise vol.Invalid("Expected true or false")
+    return value
+
+
+def _confirm(value: Any) -> bool:
+    if value is not True:
+        raise vol.Invalid("Set confirm to true to delete every keypad code on the lock")
+    return True
+
+
+_CODE_OPTIONS: dict[Any, Any] = {
+    **_TARGET,
+    vol.Optional("include_replies"): _boolean,
+}
+
 ADD_SCHEMA = vol.Schema(
-    {vol.Required("name"): _name, vol.Required("code"): _code_text, **_TARGET}
+    {vol.Required("name"): _name, vol.Required("code"): _code_text, **_CODE_OPTIONS}
 )
-DELETE_SCHEMA = vol.Schema({vol.Required("code"): _code_text, **_TARGET})
+DELETE_SCHEMA = vol.Schema({vol.Required("code"): _code_text, **_CODE_OPTIONS})
+GET_LENGTH_SCHEMA = vol.Schema({**_CODE_OPTIONS})
+SET_LENGTH_SCHEMA = vol.Schema({vol.Required("length"): _length, **_CODE_OPTIONS})
+DELETE_ALL_SCHEMA = vol.Schema({vol.Required("confirm"): _confirm, **_CODE_OPTIONS})
 REPAIR_SCHEMA = vol.Schema(
     {
         vol.Optional("programming_code"): _programming_code,
@@ -263,17 +300,49 @@ def async_register_services(hass: HomeAssistant) -> None:
         hass.async_create_background_task(run(), "schlage_ble_repair_lock")
         return None
 
-    for service, handler, schema in (
-        (SERVICE_ADD_CODE, add_code, ADD_SCHEMA),
-        (SERVICE_DELETE_CODE, delete_code, DELETE_SCHEMA),
+    async def get_code_length(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _coordinator(hass, _resolve_entry(hass, call))
+        return await coordinator.async_get_code_length()
+
+    async def set_code_length(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _coordinator(hass, _resolve_entry(hass, call))
+        return await coordinator.async_set_code_length(call.data["length"])
+
+    async def delete_all_codes(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _coordinator(hass, _resolve_entry(hass, call))
+        return await coordinator.async_delete_all_codes(
+            confirm=call.data.get("confirm") is True
+        )
+
+    async def list_codes(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _coordinator(hass, _resolve_entry(hass, call))
+        return await coordinator.async_list_codes()
+
+    for service, handler, schema, response in (
+        (SERVICE_ADD_CODE, add_code, ADD_SCHEMA, SupportsResponse.OPTIONAL),
+        (SERVICE_DELETE_CODE, delete_code, DELETE_SCHEMA, SupportsResponse.OPTIONAL),
+        ("get_code_length", get_code_length, GET_LENGTH_SCHEMA, SupportsResponse.ONLY),
+        (
+            "set_code_length",
+            set_code_length,
+            SET_LENGTH_SCHEMA,
+            SupportsResponse.OPTIONAL,
+        ),
+        (
+            "delete_all_codes",
+            delete_all_codes,
+            DELETE_ALL_SCHEMA,
+            SupportsResponse.OPTIONAL,
+        ),
+        ("list_codes", list_codes, GET_LENGTH_SCHEMA, SupportsResponse.ONLY),
     ):
         async_register_admin_service(
             hass,
             DOMAIN,
             service,
-            handler,
+            diagnostics_service(handler),
             schema=schema,
-            supports_response=SupportsResponse.OPTIONAL,
+            supports_response=response,
         )
     async_register_admin_service(
         hass,

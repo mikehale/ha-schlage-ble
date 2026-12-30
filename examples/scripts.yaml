@@ -1,6 +1,6 @@
 # Example Home Assistant scripts for the Schlage Sense BLE integration.
 # Copy these into scripts.yaml (or create them in the UI) and rename to taste.
-# All three services are admin-only.
+# All services are admin-only.
 
 repair_schlage_lock:
   alias: Re-pair Schlage lock
@@ -56,3 +56,71 @@ delete_schlage_lock_code:
     - action: schlage_ble.delete_code
       data:
         code: "{{ code }}"
+
+delete_all_schlage_lock_codes:
+  alias: Delete all Schlage lock codes
+  description: >-
+    Delete every keypad code from the lock. This cannot be undone. The lock's
+    code length stays the same.
+  mode: single
+  icon: mdi:delete-sweep
+  trace:
+    enabled: false
+  fields:
+    confirm:
+      name: Confirm
+      description: Turn on to confirm that every keypad code should be deleted.
+      required: true
+      default: false
+      selector:
+        boolean:
+  sequence:
+  - if:
+    - condition: template
+      value_template: '{{ confirm | default(false) is sameas true }}'
+    then:
+    - action: schlage_ble.delete_all_codes
+      data:
+        confirm: true
+    else:
+    - stop: Nothing was deleted. Turn on Confirm to delete every keypad code.
+      error: true
+get_schlage_lock_code_length:
+  alias: Get Schlage lock code length
+  description: Read the number of digits in the lock's keypad codes.
+  mode: single
+  sequence:
+  - action: schlage_ble.get_code_length
+    response_variable: result
+  - stop: Get Schlage lock code length.
+    response_variable: result
+set_schlage_lock_code_length:
+  alias: Set Schlage lock code length
+  description: >-
+    Set the number of digits for the lock's keypad codes. Warning: on a
+    Sense, writing the code length erases every stored keypad code.
+  mode: single
+  fields:
+    length:
+      name: Length
+      description: Number of digits, from 4 to 8.
+      required: true
+      selector:
+        number:
+          min: 4
+          max: 8
+          step: 1
+          mode: box
+  sequence:
+  - action: schlage_ble.set_code_length
+    data:
+      length: '{{ length }}'
+list_schlage_lock_codes:
+  alias: List Schlage lock code names
+  description: List the names of stored keypad codes without returning the codes.
+  mode: single
+  sequence:
+  - action: schlage_ble.list_codes
+    response_variable: result
+  - stop: List Schlage lock code names.
+    response_variable: result

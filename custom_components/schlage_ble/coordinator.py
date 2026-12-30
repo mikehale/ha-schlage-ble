@@ -32,7 +32,10 @@ from .const import (
     DEFAULT_NAME,
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
+    MAX_CODE_LENGTH,
+    MIN_CODE_LENGTH,
 )
+from .diagnostics import capture_replies
 from .vendor import pyschlage
 from .vendor.pyschlage.aio.lock import Lock
 from .vendor.pyschlage.ble import uweave
@@ -239,7 +242,7 @@ class SchlageBleCoordinator(DataUpdateCoordinator[SchlageBleData]):
             return snapshot
 
         try:
-            await self.async_run_ble(operation)
+            await self.async_run_ble(capture_replies(operation))
         except AccessCodeError:
             raise
         except UWeaveError as err:
@@ -257,3 +260,198 @@ class SchlageBleCoordinator(DataUpdateCoordinator[SchlageBleData]):
             self.lock_name,
         )
         return result
+
+    async def _async_code_operation(
+        self, operation: Callable[[Any, dict[str, Any]], Awaitable[None]]
+    ) -> dict[str, Any]:
+        """Run a keypad operation and map failures to errors without secrets."""
+        result: dict[str, Any] = {}
+
+        async def run(backend: Any, snapshot: Lock) -> Lock:
+            await operation(backend._session, result)
+            return snapshot
+
+        try:
+            await self.async_run_ble(capture_replies(run))
+        except AccessCodeError:
+            raise
+        except UWeaveError as err:
+            raise HomeAssistantError(
+                f"The lock reported an error (code {getattr(err, 'code', None)})"
+            ) from None
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(
+                f"The keypad code request failed ({type(err).__name__}). "
+                "Do not repeat it until you have checked the keypad."
+            ) from None
+        result["ok"] = True
+        return result
+
+    async def async_get_code_length(self) -> dict[str, Any]:
+        """Read the number of digits in the lock's keypad codes."""
+
+        async def operation(session: Any, result: dict[str, Any]) -> None:
+            result["code_length"] = await _read_code_length(session)
+            result["configured_code_length"] = self.code_length
+
+        return await self._async_code_operation(operation)
+
+    async def async_set_code_length(self, length: int) -> dict[str, Any]:
+        """Set the keypad code length and synchronize the integration option."""
+        if type(length) is not int or not MIN_CODE_LENGTH <= length <= MAX_CODE_LENGTH:
+            raise ServiceValidationError(
+                f"The code length must be {MIN_CODE_LENGTH} to {MAX_CODE_LENGTH} digits"
+            )
+
+        async def operation(session: Any, result: dict[str, Any]) -> None:
+            await _write_command(
+                session,
+                uweave.encode_request(
+                    uweave.API_TRAIT,
+                    uweave.METHOD_2,
+                    {0: uweave.TRAIT_LOCK_CONFIG, 1: 14, 2: {0: length}},
+                ),
+            )
+            actual = await _read_code_length(session)
+            if actual != length:
+                raise AccessCodeError(
+                    f"The lock reports a code length of {actual}, "
+                    f"but {length} was requested"
+                )
+            result["code_length"] = actual
+
+        result = await self._async_code_operation(operation)
+        if self.code_length != length:
+            self.code_length = length
+            self.hass.config_entries.async_update_entry(
+                self.entry,
+                options={**self.entry.options, CONF_CODE_LENGTH: length},
+            )
+        _LOGGER.info("Keypad code length set to %s on %s", length, self.lock_name)
+        return result
+
+    async def async_delete_all_codes(self, *, confirm: bool = False) -> dict[str, Any]:
+        """Delete every keypad code on the lock."""
+        if confirm is not True:
+            raise ServiceValidationError(
+                "Set confirm to true to delete every keypad code on the lock"
+            )
+
+        # A Sense BE479 (firmware 004.031.000) rejects the access-code
+        # "delete all" command (trait 4, attribute 2) as unsupported. On the
+        # same lock, writing the keypad code length, even the length it
+        # already has, erases every stored keypad code. So delete all codes
+        # by reading the current length and writing it back unchanged.
+        async def operation(session: Any, result: dict[str, Any]) -> None:
+            length = await _read_code_length(session)
+            if not MIN_CODE_LENGTH <= length <= MAX_CODE_LENGTH:
+                raise AccessCodeError(
+                    f"The lock reports a code length of {length}, outside "
+                    f"{MIN_CODE_LENGTH} to {MAX_CODE_LENGTH}; nothing was deleted"
+                )
+            await _write_command(
+                session,
+                uweave.encode_request(
+                    uweave.API_TRAIT,
+                    uweave.METHOD_2,
+                    {0: uweave.TRAIT_LOCK_CONFIG, 1: 14, 2: {0: length}},
+                ),
+            )
+            actual = await _read_code_length(session)
+            if actual != length:
+                raise AccessCodeError(
+                    f"The lock reports a code length of {actual} after the "
+                    f"delete, but it was {length} before; check the keypad"
+                )
+            result["code_length"] = actual
+            result["method"] = "rewrite_code_length"
+            result["detail"] = (
+                "Deleted every keypad code by writing the lock's current "
+                f"code length ({actual}) back to the lock. The code length "
+                "is unchanged."
+            )
+
+        result = await self._async_code_operation(operation)
+        if self.code_length != result["code_length"]:
+            self.code_length = result["code_length"]
+            self.hass.config_entries.async_update_entry(
+                self.entry,
+                options={**self.entry.options, CONF_CODE_LENGTH: self.code_length},
+            )
+        _LOGGER.info("All keypad codes deleted on %s", self.lock_name)
+        return result
+
+    async def async_list_codes(self) -> dict[str, Any]:
+        """List the names of stored keypad codes without returning the codes."""
+
+        async def operation(session: Any, result: dict[str, Any]) -> None:
+            names: list[str] = []
+            result["names"] = names
+            length = await _read_code_length(session)
+            if length == 0:
+                result["count"] = 0
+                return
+            cursor = await session.call(
+                uweave.encode_request(
+                    uweave.API_TRAIT,
+                    uweave.METHOD_3,
+                    {0: uweave.TRAIT_ACCESS_CODE, 1: 6, 2: {0: 0}},
+                )
+            )
+            result["cursor"] = cursor if type(cursor) is int else None
+            # The cursor check can report 0 when one code exists, so always
+            # try to read the first record.
+            for index in range(250):
+                try:
+                    record = await session.call(
+                        uweave.encode_request(
+                            uweave.API_TRAIT,
+                            uweave.METHOD_GET,
+                            {0: uweave.TRAIT_ACCESS_CODE, 1: 5},
+                        )
+                    )
+                except UWeaveError as err:
+                    if index == 0 and type(cursor) is int and cursor == 0:
+                        result["complete"] = False
+                        result["read_error"] = getattr(err, "code", None)
+                        result["count"] = 0
+                        return
+                    raise
+                if not isinstance(record, dict) or not (
+                    0 in record or 1 in record or 2 in record
+                ):
+                    if index == 0 and type(cursor) is int and cursor == 0:
+                        result["complete"] = False
+                        result["count"] = 0
+                        return
+                    raise AccessCodeError(
+                        "The lock sent an unexpected keypad code record"
+                    )
+                name = record.get(1)
+                names.append(name if isinstance(name, str) else "")
+                more = record.get(10, 0)
+                if type(more) is not int or more <= 0:
+                    result["count"] = len(names)
+                    result["complete"] = True
+                    return
+            raise AccessCodeError("The lock returned too many keypad code records")
+
+        return await self._async_code_operation(operation)
+
+
+async def _read_code_length(session: Any) -> int:
+    length = await session.read_trait(
+        uweave.TRAIT_LOCK_CONFIG, 15, method_id=uweave.METHOD_2
+    )
+    if type(length) is not int:
+        raise AccessCodeError("The lock sent an unexpected code length")
+    return length
+
+
+async def _write_command(session: Any, record: bytes) -> None:
+    reply = await session._exchange(record)
+    if not isinstance(reply, dict):
+        raise AccessCodeError(
+            "The lock sent an unexpected reply; check the keypad before trying again"
+        )
+    uweave.command_result(reply)

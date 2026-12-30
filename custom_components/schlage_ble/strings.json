@@ -44,14 +44,80 @@
       "init": {
         "title": "Schlage Sense BLE options",
         "data": {
-          "poll_interval": "[%key:component::schlage_ble::config::step::pair::data::poll_interval%]",
-          "code_length": "[%key:component::schlage_ble::config::step::pair::data::code_length%]",
+          "poll_interval": "Poll interval (seconds)",
+          "code_length": "Keypad code length",
           "programming_code": "Programming Code (leave blank to keep the stored one)"
         }
       }
     },
     "error": {
-      "invalid_programming_code": "[%key:component::schlage_ble::config::error::invalid_programming_code%]"
+      "invalid_programming_code": "The Programming Code must be six digits"
+    }
+  },
+  "services": {
+    "get_code_length": {
+      "name": "Get lock code length",
+      "description": "Read the number of digits in the lock's keypad codes. Admin only.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The lock to change. Optional when only one lock is configured."
+        },
+        "include_replies": {
+          "name": "Include lock replies",
+          "description": "Include the lock's replies and their timing in the response or error. Keypad codes and identifiers are omitted."
+        }
+      }
+    },
+    "set_code_length": {
+      "name": "Set lock code length",
+      "description": "Set the number of digits for keypad codes and keep the integration's code length option in sync. Admin only. Warning: on a Sense, writing the code length erases every stored keypad code, even the current length.",
+      "fields": {
+        "length": {
+          "name": "Length",
+          "description": "Number of digits, from 4 to 8."
+        },
+        "device_id": {
+          "name": "Lock",
+          "description": "The lock to change. Optional when only one lock is configured."
+        },
+        "include_replies": {
+          "name": "Include lock replies",
+          "description": "Include the lock's replies and their timing in the response or error. Keypad codes and identifiers are omitted."
+        }
+      }
+    },
+    "delete_all_codes": {
+      "name": "Delete all lock codes",
+      "description": "Delete every keypad code from a Schlage Sense lock. This cannot be undone. Admin only. It reads the lock's code length and writes the same length back, which erases all keypad codes on a Sense; the code length stays the same.",
+      "fields": {
+        "confirm": {
+          "name": "Confirm",
+          "description": "Turn on to confirm that every keypad code should be deleted."
+        },
+        "device_id": {
+          "name": "Lock",
+          "description": "The lock to change. Optional when only one lock is configured."
+        },
+        "include_replies": {
+          "name": "Include lock replies",
+          "description": "Include the lock's replies and their timing in the response or error. Keypad codes and identifiers are omitted."
+        }
+      }
+    },
+    "list_codes": {
+      "name": "List lock code names",
+      "description": "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The lock to change. Optional when only one lock is configured."
+        },
+        "include_replies": {
+          "name": "Include lock replies",
+          "description": "Include the lock's replies and their timing in the response or error. Keypad codes and identifiers are omitted."
+        }
+      }
     }
   }
 }
