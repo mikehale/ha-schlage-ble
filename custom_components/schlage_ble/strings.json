@@ -57,7 +57,7 @@
   "services": {
     "get_code_length": {
       "name": "Get lock code length",
-      "description": "Read the number of digits in the lock's keypad codes. Admin only.",
+      "description": "Read the number of digits in the lock's keypad codes. Admin only. Proven on the tested BE479. Length 0 was not tested.",
       "fields": {
         "device_id": {
           "name": "Lock",
@@ -71,11 +71,11 @@
     },
     "set_code_length": {
       "name": "Set lock code length",
-      "description": "Admin only. Set the keypad code length on the lock and in Home Assistant. This can erase every keypad code, even if you select the current length.",
+      "description": "Admin only. Set the keypad code length on the lock and in Home Assistant. This can erase every keypad code, even if you select the current length. Proven at lengths 4 and 6 on the tested BE479. Lengths 5, 7, and 8 were not tested.",
       "fields": {
         "length": {
           "name": "Length",
-          "description": "Number of digits, from 4 to 8."
+          "description": "Number of digits, from 4 to 8. Only 4 and 6 were tested on the BE479."
         },
         "device_id": {
           "name": "Lock",
@@ -89,7 +89,7 @@
     },
     "delete_all_codes": {
       "name": "Delete all lock codes",
-      "description": "Admin only. Permanently delete every keypad code without changing the code length. Turn on Confirm to proceed.",
+      "description": "Admin only. Permanently delete every keypad code without changing the code length. Turn on Confirm to proceed. Proven on the tested BE479 by rewriting the current length. confirm false was refused.",
       "fields": {
         "confirm": {
           "name": "Confirm",
@@ -107,7 +107,7 @@
     },
     "list_codes": {
       "name": "List lock code names",
-      "description": "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only.",
+      "description": "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only. Proven on the tested BE479.",
       "fields": {
         "device_id": {
           "name": "Lock",

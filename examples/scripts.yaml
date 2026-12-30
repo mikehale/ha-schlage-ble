@@ -5,9 +5,9 @@
 repair_schlage_lock:
   alias: Re-pair Schlage lock
   description: >-
-    Start this first. Then factory reset the lock, and press Schlage logo,
-    Programming Code, 0. Listens for up to 15 minutes. Uses the Programming
-    Code stored in the config entry.
+    Untested in this integration. Start this first. Then factory reset the
+    lock, and press Schlage logo, Programming Code, 0. Listens for up to 15
+    minutes. Uses the Programming Code stored in the config entry.
   mode: single
   icon: mdi:bluetooth-connect
   sequence:
@@ -17,7 +17,7 @@ repair_schlage_lock:
 
 add_schlage_lock_code:
   alias: Add Schlage lock code
-  description: Add one keypad code to the lock.
+  description: Add one keypad code to the lock. Proven on the tested BE479 for 6-digit codes at length 6.
   mode: single
   icon: mdi:dialpad
   fields:
@@ -41,7 +41,7 @@ add_schlage_lock_code:
 
 delete_schlage_lock_code:
   alias: Delete Schlage lock code
-  description: Delete one keypad code from the lock.
+  description: Delete one keypad code from the lock. Proven on the tested BE479, including a leading-zero code. Keypad entry of that code was not tested.
   mode: single
   icon: mdi:dialpad
   fields:
@@ -61,7 +61,8 @@ delete_all_schlage_lock_codes:
   alias: Delete all Schlage lock codes
   description: >-
     Delete every keypad code from the lock. This cannot be undone. The lock's
-    code length stays the same.
+    code length stays the same. Proven on the tested BE479. confirm false was
+    refused.
   mode: single
   icon: mdi:delete-sweep
   trace:
@@ -87,7 +88,7 @@ delete_all_schlage_lock_codes:
       error: true
 get_schlage_lock_code_length:
   alias: Get Schlage lock code length
-  description: Read the number of digits in the lock's keypad codes.
+  description: Read the number of digits in the lock's keypad codes. Proven on the tested BE479. Length 0 was not tested.
   mode: single
   sequence:
   - action: schlage_ble.get_code_length
@@ -98,12 +99,13 @@ set_schlage_lock_code_length:
   alias: Set Schlage lock code length
   description: >-
     Set the number of digits for the lock's keypad codes. Warning: on a
-    Sense, writing the code length erases every stored keypad code.
+    Sense, writing the code length erases every stored keypad code. Proven
+    at lengths 4 and 6. Lengths 5, 7, and 8 were not tested.
   mode: single
   fields:
     length:
       name: Length
-      description: Number of digits, from 4 to 8.
+      description: Number of digits, from 4 to 8. Only 4 and 6 were tested on the BE479.
       required: true
       selector:
         number:
@@ -117,7 +119,7 @@ set_schlage_lock_code_length:
       length: '{{ length }}'
 list_schlage_lock_codes:
   alias: List Schlage lock code names
-  description: List the names of stored keypad codes without returning the codes.
+  description: List the names of stored keypad codes without returning the codes. Proven on the tested BE479.
   mode: single
   sequence:
   - action: schlage_ble.list_codes

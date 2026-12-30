@@ -1,6 +1,6 @@
 add_code:
   name: Add lock code
-  description: Add one keypad code to a Schlage Sense lock. Admin only.
+  description: Add one keypad code to a Schlage Sense lock. Admin only. Proven on the tested BE479 for 6-digit codes at length 6.
   fields:
     name:
       name: Name
@@ -32,7 +32,7 @@ add_code:
         boolean:
 delete_code:
   name: Delete lock code
-  description: Delete the keypad code with this value from a Schlage Sense lock. Admin only.
+  description: Delete the keypad code with this value from a Schlage Sense lock. Admin only. Proven on the tested BE479, including a leading-zero code. Keypad entry of that code was not tested.
   fields:
     code:
       name: Code
@@ -61,7 +61,7 @@ repair_lock:
   description: >-
     Listen for a factory-reset Schlage Sense to enter pairing mode, pair again,
     and save the new keys in the existing config entry. Start this before
-    putting the lock in pairing mode. Admin only.
+    putting the lock in pairing mode. Admin only. Untested in this integration.
   fields:
     programming_code:
       name: Programming Code
@@ -88,7 +88,7 @@ repair_lock:
           integration: schlage_ble
 get_code_length:
   name: Get lock code length
-  description: "Read the number of digits in the lock's keypad codes. Admin only."
+  description: "Read the number of digits in the lock's keypad codes. Admin only. Proven on the tested BE479. Length 0 was not tested."
   fields:
     device_id:
       name: Lock
@@ -107,11 +107,11 @@ get_code_length:
         boolean:
 set_code_length:
   name: Set lock code length
-  description: "Admin only. Set the keypad code length on the lock and in Home Assistant. This can erase every keypad code, even if you select the current length."
+  description: "Admin only. Set the keypad code length on the lock and in Home Assistant. This can erase every keypad code, even if you select the current length. Proven at lengths 4 and 6 on the tested BE479. Lengths 5, 7, and 8 were not tested."
   fields:
     length:
       name: Length
-      description: Number of digits, from 4 to 8.
+      description: Number of digits, from 4 to 8. Only 4 and 6 were tested on the BE479.
       required: true
       selector:
         number:
@@ -136,7 +136,7 @@ set_code_length:
         boolean:
 delete_all_codes:
   name: Delete all lock codes
-  description: "Admin only. Permanently delete every keypad code without changing the code length. Turn on Confirm to proceed."
+  description: "Admin only. Permanently delete every keypad code without changing the code length. Turn on Confirm to proceed. Proven on the tested BE479 by rewriting the current length. confirm false was refused."
   fields:
     confirm:
       name: Confirm
@@ -162,7 +162,7 @@ delete_all_codes:
         boolean:
 list_codes:
   name: List lock code names
-  description: "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only."
+  description: "List the names of the keypad codes stored on the lock, without returning the codes themselves. Admin only. Proven on the tested BE479."
   fields:
     device_id:
       name: Lock
