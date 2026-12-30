@@ -91,8 +91,8 @@ async def async_commission(
         is seen (a factory reset can change the address).
     :raises CommissionError: On timeout or a failure after pairing started.
     """
-    from pyschlage.ble import Pairing, commission
-    from pyschlage.ble.backend import GattChannel
+    from .vendor.pyschlage.ble import Pairing, commission
+    from .vendor.pyschlage.ble.backend import GattChannel
 
     target = address.upper()
     checkpoint: Pairing | None = None

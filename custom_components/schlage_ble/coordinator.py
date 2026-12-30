@@ -10,16 +10,12 @@ from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
-import pyschlage.ble
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from pyschlage.aio.lock import Lock
-from pyschlage.ble import uweave
-from pyschlage.exceptions import BleSessionError, UWeaveError
 
 from .const import (
     AUTH_MODE_PAIRING,
@@ -37,6 +33,10 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
 )
+from .vendor import pyschlage
+from .vendor.pyschlage.aio.lock import Lock
+from .vendor.pyschlage.ble import uweave
+from .vendor.pyschlage.exceptions import BleSessionError, UWeaveError
 
 _LOGGER = logging.getLogger(__name__)
 

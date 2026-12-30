@@ -17,7 +17,8 @@ Local Bluetooth control of a **Schlage Sense (BE479)** deadbolt from Home Assist
 ## Requirements
 
 - Home Assistant with the Bluetooth integration set up, and a connectable Bluetooth adapter or ESPHome Bluetooth proxy within range of the lock.
-- `pyschlage[ble]==2026.12.1`, installed automatically from the manifest.
+- Bluetooth LE support from `pyschlage` 2026.12.1. The BLE extra first shipped in `pyschlage` 2026.12.0. This integration also reads `Lock.lock_state`, which 2026.12.1 added, so 2026.12.0 is not enough.
+- Home Assistant currently pins `pyschlage` 2026.11.x for the official Schlage cloud integration. Those releases have no BLE extra, and requiring `pyschlage[ble]==2026.12.1` conflicts with that pin. This repository vendors unmodified `pyschlage` 2026.12.1 under `custom_components/schlage_ble/vendor/` so the custom integration does not upgrade or replace Home Assistant's copy. The manifest installs the BLE extra dependencies `cbor2` and `pycryptodome`.
 
 ## Installation
 
@@ -70,4 +71,4 @@ Access codes go over Bluetooth using the lock's uWeave access-code trait. pyschl
 
 ## License
 
-MIT. See [LICENSE](LICENSE). pyschlage is Apache-2.0 licensed and is installed as a dependency, not bundled.
+MIT. See [LICENSE](LICENSE). Vendored pyschlage 2026.12.1 is Apache-2.0 licensed; see [`custom_components/schlage_ble/vendor/LICENSE`](custom_components/schlage_ble/vendor/LICENSE).
